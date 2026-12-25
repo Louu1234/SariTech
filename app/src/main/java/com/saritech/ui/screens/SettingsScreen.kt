@@ -2,6 +2,8 @@ package com.saritech.ui.screens
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,7 +18,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -29,18 +30,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.saritech.BuildConfig
+import com.saritech.R
 import com.saritech.data.Lang
 import com.saritech.data.TextSize
 import com.saritech.data.ThemeMode
 import com.saritech.ui.AppState
 import com.saritech.ui.AppViewModel
 import com.saritech.ui.Strings
+import com.saritech.ui.components.AppIcon
 import com.saritech.ui.components.BackHeader
 import com.saritech.ui.components.ConfirmDialog
+import com.saritech.ui.components.IconLabel
 import com.saritech.ui.components.PrimaryButton
+import com.saritech.ui.components.SegmentedChoice
 import com.saritech.ui.pesoShort
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -81,11 +88,11 @@ fun SettingsScreen(
             .verticalScroll(rememberScrollState())
             .padding(bottom = 32.dp),
     ) {
-        BackHeader(strings.settings, onBack)
+        BackHeader(strings.settings, strings.back, onBack)
 
         SettingsCard(strings.storeInfo, Modifier.padding(horizontal = 20.dp)) {
             Text(strings.storeEmoji, style = MaterialTheme.typography.labelLarge)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 STORE_EMOJIS.forEach { emoji ->
                     Surface(
                         modifier = Modifier.clickable { vm.setStoreEmoji(emoji) },
@@ -124,9 +131,9 @@ fun SettingsScreen(
 
         SettingsCard(strings.statsSection, Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StatMini("📦", state.products.size.toString(), strings.navStock, Modifier.weight(1f))
-                StatMini("👥", state.customers.size.toString(), strings.customers, Modifier.weight(1f))
-                StatMini("🧾", state.periodSalesList.size.toString(), strings.transactions, Modifier.weight(1f))
+                StatMini(R.drawable.ic_inventory_2, state.products.size.toString(), strings.navStock, Modifier.weight(1f))
+                StatMini(R.drawable.ic_group, state.customers.size.toString(), strings.customers, Modifier.weight(1f))
+                StatMini(R.drawable.ic_receipt_long, state.periodSalesList.size.toString(), strings.transactions, Modifier.weight(1f))
             }
             Text(
                 "${strings.stockValue}: ${state.stockCost.pesoShort()}  ·  ${strings.outstandingUtang}: ${state.totalUtang.pesoShort()}",
@@ -136,89 +143,67 @@ fun SettingsScreen(
         }
 
         SettingsCard(strings.language, Modifier.padding(horizontal = 20.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = state.settings.language == Lang.EN,
-                    onClick = { vm.setLanguage(Lang.EN) },
-                    label = { Text("🇬🇧 ${strings.english}") },
-                )
-                FilterChip(
-                    selected = state.settings.language == Lang.FIL,
-                    onClick = { vm.setLanguage(Lang.FIL) },
-                    label = { Text("🇵🇭 ${strings.filipino}") },
-                )
-            }
+            SegmentedChoice(
+                options = listOf(Lang.EN to strings.english, Lang.FIL to strings.filipino),
+                selected = state.settings.language,
+                onSelect = vm::setLanguage,
+            )
         }
 
         SettingsCard(strings.theme, Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = state.settings.themeMode == ThemeMode.SYSTEM,
-                    onClick = { vm.setThemeMode(ThemeMode.SYSTEM) },
-                    label = { Text(strings.themeSystem) },
-                )
-                FilterChip(
-                    selected = state.settings.themeMode == ThemeMode.LIGHT,
-                    onClick = { vm.setThemeMode(ThemeMode.LIGHT) },
-                    label = { Text(strings.themeLight) },
-                )
-                FilterChip(
-                    selected = state.settings.themeMode == ThemeMode.DARK,
-                    onClick = { vm.setThemeMode(ThemeMode.DARK) },
-                    label = { Text(strings.themeDark) },
-                )
-            }
+            SegmentedChoice(
+                options = listOf(
+                    ThemeMode.SYSTEM to strings.themeSystem,
+                    ThemeMode.LIGHT to strings.themeLight,
+                    ThemeMode.DARK to strings.themeDark,
+                ),
+                selected = state.settings.themeMode,
+                onSelect = vm::setThemeMode,
+            )
             Spacer(Modifier.height(4.dp))
             Text(strings.textSize, style = MaterialTheme.typography.labelLarge)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = state.settings.textSize == TextSize.NORMAL,
-                    onClick = { vm.setTextSize(TextSize.NORMAL) },
-                    label = { Text("Aa  ${strings.textNormal}") },
-                )
-                FilterChip(
-                    selected = state.settings.textSize == TextSize.LARGE,
-                    onClick = { vm.setTextSize(TextSize.LARGE) },
-                    label = { Text("Aa  ${strings.textLarge}") },
-                )
-            }
+            SegmentedChoice(
+                options = listOf(TextSize.NORMAL to strings.textNormal, TextSize.LARGE to strings.textLarge),
+                selected = state.settings.textSize,
+                onSelect = vm::setTextSize,
+            )
         }
 
         SettingsCard(strings.dataSection, Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
             val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())
             OutlinedButton(
-                onClick = { jsonLauncher.launch("saritech-backup-$stamp.json") },
+                onClick = { jsonLauncher.launch("tindako-backup-$stamp.json") },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
-            ) { Text("💾 ${strings.exportJson}") }
+            ) { IconLabel(R.drawable.ic_save, strings.exportJson) }
             OutlinedButton(
                 onClick = { restoreLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
-            ) { Text("📥 ${strings.importJson}") }
+            ) { IconLabel(R.drawable.ic_settings_backup_restore, strings.importJson) }
             OutlinedButton(
-                onClick = { csvLauncher.launch("saritech-report-$stamp.csv") },
+                onClick = { csvLauncher.launch("tindako-report-$stamp.csv") },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
-            ) { Text("📤 ${strings.exportCsv}") }
+            ) { IconLabel(R.drawable.ic_table_view, strings.exportCsv) }
             OutlinedButton(
                 onClick = { pendingAction = "demo" },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
-            ) { Text("🧪 ${strings.loadDemoData}") }
+            ) { IconLabel(R.drawable.ic_science, strings.loadDemoData) }
             OutlinedButton(
                 onClick = { pendingAction = "erase" },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-            ) { Text("🗑 ${strings.eraseAllData}") }
+            ) { IconLabel(R.drawable.ic_delete, strings.eraseAllData) }
         }
 
         SettingsCard(strings.about, Modifier.padding(horizontal = 20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(state.settings.storeEmoji, fontSize = 34.sp)
+                AppIcon(R.drawable.ic_storefront, size = 40.dp, tint = MaterialTheme.colorScheme.primary)
                 Column(Modifier.padding(start = 10.dp)) {
-                    Text("SariTech 2.0", style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
                     Text(
                         strings.tagline,
                         style = MaterialTheme.typography.bodyMedium,
@@ -227,7 +212,7 @@ fun SettingsScreen(
                 }
             }
             Text(
-                "${strings.version} 2.0 · ${strings.offlineNote}",
+                "${strings.version} ${BuildConfig.VERSION_NAME} · ${strings.offlineNote}",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -259,10 +244,10 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun StatMini(emoji: String, value: String, label: String, modifier: Modifier = Modifier) {
+private fun StatMini(@DrawableRes icon: Int, value: String, label: String, modifier: Modifier = Modifier) {
     Surface(modifier = modifier, shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
         Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(emoji, fontSize = 18.sp)
+            AppIcon(icon, size = 20.dp, tint = MaterialTheme.colorScheme.primary)
             Text(value, style = MaterialTheme.typography.titleMedium)
             Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -279,7 +264,6 @@ private fun SettingsCard(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
     ) {
         Column(
             Modifier.padding(16.dp),

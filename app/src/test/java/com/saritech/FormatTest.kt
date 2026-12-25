@@ -28,6 +28,13 @@ class FormatTest {
     }
 
     @Test
+    fun negativeAmounts_putTheSignBeforeThePesoSign() {
+        assertEquals("−₱34.50", (-34.5).peso())
+        assertEquals("−₱34.50", (-34.5).pesoShort())
+        assertEquals("−₱1,200", (-1200.0).pesoShort())
+    }
+
+    @Test
     fun templateFill_replacesPlaceholders() {
         assertEquals("3 low on stock", "{n} low on stock".fill("n" to 3))
         assertEquals("Magandang araw po Nena!", "Magandang araw po {name}!".fill("name" to "Nena"))

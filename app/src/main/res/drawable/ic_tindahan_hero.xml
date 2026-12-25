@@ -16,13 +16,13 @@
     <path android:fillColor="#E8D9B5" android:pathData="M26,42 h8 v64 h-8 z M166,42 h8 v64 h-8 z" />
 
     <!-- signboard -->
-    <path android:fillColor="#F9A825" android:pathData="M48,24 h104 v20 h-104 z" />
+    <path android:fillColor="#FFB627" android:pathData="M48,24 h104 v20 h-104 z" />
     <path android:fillColor="#FFF3C4" android:pathData="M52,28 h96 v2 h-96 z M52,39 h96 v2 h-96 z" />
     <!-- little letter blocks on sign -->
-    <path android:fillColor="#2E7D32" android:pathData="M62,31 h8 v8 h-8 z M76,31 h8 v8 h-8 z M90,31 h8 v8 h-8 z M104,31 h8 v8 h-8 z M118,31 h8 v8 h-8 z M132,31 h8 v8 h-8 z" />
+    <path android:fillColor="#00694B" android:pathData="M62,31 h8 v8 h-8 z M76,31 h8 v8 h-8 z M90,31 h8 v8 h-8 z M104,31 h8 v8 h-8 z M118,31 h8 v8 h-8 z M132,31 h8 v8 h-8 z" />
 
     <!-- striped awning -->
-    <path android:fillColor="#C62828" android:pathData="M18,42 l10,-10 h144 l10,10 z" />
+    <path android:fillColor="#D9482B" android:pathData="M18,42 l10,-10 h144 l10,10 z" />
     <path android:fillColor="#FFFFFF" android:pathData="M34,32 h14 l-8,10 h-18 z" android:fillAlpha="0.92" />
     <path android:fillColor="#FFFFFF" android:pathData="M62,32 h14 l-6,10 h-14 z" android:fillAlpha="0.92" />
     <path android:fillColor="#FFFFFF" android:pathData="M90,32 h14 l-4,10 h-14 z" android:fillAlpha="0.92" />
@@ -34,24 +34,24 @@
     <path android:fillColor="#FFCC80" android:pathData="M42,58 h44 v28 h-44 z" />
     <!-- jars on shelf -->
     <path android:fillColor="#E65100" android:pathData="M46,68 h10 v18 h-10 z" />
-    <path android:fillColor="#F9A825" android:pathData="M60,72 h8 v14 h-8 z" />
-    <path android:fillColor="#2E7D32" android:pathData="M72,64 h10 v22 h-10 z" />
+    <path android:fillColor="#FFB627" android:pathData="M60,72 h8 v14 h-8 z" />
+    <path android:fillColor="#00694B" android:pathData="M72,64 h10 v22 h-10 z" />
     <path android:fillColor="#FFFFFF" android:pathData="M45,66 h12 v3 h-12 z M59,70 h10 v3 h-10 z M71,62 h12 v3 h-12 z" />
     <!-- counter slab -->
     <path android:fillColor="#8D6E63" android:pathData="M32,88 h64 v6 h-64 z" />
     <path android:fillColor="#5D4037" android:pathData="M36,94 h56 v12 h-56 z" />
 
     <!-- door -->
-    <path android:fillColor="#2E7D32" android:pathData="M116,58 h44 v48 h-44 z" />
-    <path android:fillColor="#1B5E20" android:pathData="M120,62 h18 v40 h-18 z" />
-    <path android:fillColor="#F9A825" android:pathData="M152,82 a2.5,2.5 0,1 1,5 0 a2.5,2.5 0,1 1,-5 0" />
+    <path android:fillColor="#00694B" android:pathData="M116,58 h44 v48 h-44 z" />
+    <path android:fillColor="#00382A" android:pathData="M120,62 h18 v40 h-18 z" />
+    <path android:fillColor="#FFB627" android:pathData="M152,82 a2.5,2.5 0,1 1,5 0 a2.5,2.5 0,1 1,-5 0" />
 
     <!-- hanging snacks -->
     <path android:fillColor="#5D4037" android:pathData="M98,52 h14 v2 h-14 z" />
     <path android:fillColor="#FF7043" android:pathData="M100,54 h4 v9 h-4 z M106,54 h4 v11 h-4 z" />
-    <path android:fillColor="#F9A825" android:pathData="M100,54 h10 v2 h-10 z" />
+    <path android:fillColor="#FFB627" android:pathData="M100,54 h10 v2 h-10 z" />
 
     <!-- potted plant -->
     <path android:fillColor="#A1887F" android:pathData="M12,92 h14 l-2,14 h-10 z" />
-    <path android:fillColor="#2E7D32" android:pathData="M19,92 c-10,-6 -10,-16 -2,-20 c2,8 4,12 2,20 z M19,92 c10,-8 12,-18 4,-22 c-3,9 -5,13 -4,22 z" />
+    <path android:fillColor="#84D8B5" android:pathData="M19,92 c-10,-6 -10,-16 -2,-20 c2,8 4,12 2,20 z M19,92 c10,-8 12,-18 4,-22 c-3,9 -5,13 -4,22 z" />
 </vector>

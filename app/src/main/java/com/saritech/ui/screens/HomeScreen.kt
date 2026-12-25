@@ -14,8 +14,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -25,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.saritech.R
@@ -33,7 +35,9 @@ import com.saritech.ui.AppState
 import com.saritech.ui.AppViewModel
 import com.saritech.ui.Strings
 import com.saritech.ui.components.ActionTile
+import com.saritech.ui.components.AppIcon
 import com.saritech.ui.components.EmptyState
+import com.saritech.ui.components.IconTile
 import com.saritech.ui.components.PaymentBadge
 import com.saritech.ui.components.Pill
 import com.saritech.ui.components.Reveal
@@ -45,12 +49,14 @@ import com.saritech.ui.formatDate
 import com.saritech.ui.formatDateTime
 import com.saritech.ui.peso
 import com.saritech.ui.pesoShort
-import com.saritech.ui.theme.Ink
-import com.saritech.ui.theme.MangoYellowLight
-import com.saritech.ui.theme.SariGreen
-import com.saritech.ui.theme.SariGreenDark
+import com.saritech.ui.theme.MangoYellow
+import com.saritech.ui.theme.PandanBright
+import com.saritech.ui.theme.PandanDeep
+import com.saritech.ui.theme.PandanGreen
 import com.saritech.ui.theme.StockLow
 import com.saritech.ui.theme.StockLowContainer
+import com.saritech.ui.theme.StockOk
+import com.saritech.ui.theme.StockOkContainer
 import com.saritech.ui.theme.StockOut
 import com.saritech.ui.theme.StockOutContainer
 import java.util.Calendar
@@ -63,6 +69,7 @@ fun HomeScreen(
     strings: Strings,
     onOpenSettings: () -> Unit,
     onNavigate: (String) -> Unit,
+    onAddProduct: () -> Unit,
 ) {
     val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
     val greeting = when {
@@ -80,21 +87,19 @@ fun HomeScreen(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        "${state.settings.storeEmoji} $greeting, ${state.settings.ownerName}!",
-                        style = MaterialTheme.typography.titleLarge,
-                    )
-                    Text(
-                        state.settings.storeName,
+                        "$greeting, ${state.settings.ownerName}!",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    Text(
+                        "${state.settings.storeEmoji} ${state.settings.storeName}",
+                        style = MaterialTheme.typography.headlineSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
-                Surface(
-                    modifier = Modifier.pressable(onClick = onOpenSettings),
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                ) {
-                    Text("⚙️", fontSize = 20.sp, modifier = Modifier.padding(11.dp))
+                FilledTonalIconButton(onClick = onOpenSettings) {
+                    AppIcon(R.drawable.ic_settings, description = strings.settings)
                 }
             }
         }
@@ -104,17 +109,18 @@ fun HomeScreen(
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 StatCard(
-                    "📒", state.totalUtang.pesoShort(), strings.outstandingUtang,
-                    Modifier.weight(1f), MangoYellowLight, Ink,
+                    R.drawable.ic_menu_book, state.totalUtang.pesoShort(), strings.outstandingUtang,
+                    Modifier.weight(1f),
+                    MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer,
                     onClick = { onNavigate("utang") },
                 )
                 StatCard(
-                    "📦", (state.lowStock.size + state.outOfStock.size).toString(), strings.lowStockLabel,
+                    R.drawable.ic_inventory_2, (state.lowStock.size + state.outOfStock.size).toString(), strings.lowStockLabel,
                     Modifier.weight(1f), StockLowContainer, StockLow,
                     onClick = { onNavigate("stock") },
                 )
                 StatCard(
-                    "⏰", state.expiringSoon.size.toString(), strings.expiringSoon,
+                    R.drawable.ic_schedule, state.expiringSoon.size.toString(), strings.expiringSoon,
                     Modifier.weight(1f), StockOutContainer, StockOut,
                     onClick = { onNavigate("stock") },
                 )
@@ -126,7 +132,10 @@ fun HomeScreen(
         }
 
         item {
-            Reveal(visible = state.lowStock.isNotEmpty() || state.expiringSoon.isNotEmpty()) {
+            Reveal(
+                visible = state.lowStock.isNotEmpty() || state.outOfStock.isNotEmpty() ||
+                    state.expiringSoon.isNotEmpty(),
+            ) {
                 AlertsCard(state, vm, strings)
             }
         }
@@ -136,15 +145,15 @@ fun HomeScreen(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     ActionTile(
-                        "🛒", strings.newSale,
+                        R.drawable.ic_shopping_cart, strings.newSale,
                         onClick = { onNavigate("sell") },
                         modifier = Modifier.weight(1f),
-                        accent = MaterialTheme.colorScheme.primaryContainer,
-                        content = MaterialTheme.colorScheme.onPrimaryContainer,
+                        accent = MaterialTheme.colorScheme.primary,
+                        content = MaterialTheme.colorScheme.onPrimary,
                     )
                     ActionTile(
-                        "📦", strings.addProductAction,
-                        onClick = { onNavigate("stock") },
+                        R.drawable.ic_add, strings.addProductAction,
+                        onClick = onAddProduct,
                         modifier = Modifier.weight(1f),
                         accent = MaterialTheme.colorScheme.secondaryContainer,
                         content = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -152,18 +161,18 @@ fun HomeScreen(
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     ActionTile(
-                        "📒", strings.addUtangAction,
+                        R.drawable.ic_menu_book, strings.addUtangAction,
                         onClick = { onNavigate("utang") },
                         modifier = Modifier.weight(1f),
-                        accent = MangoYellowLight,
-                        content = Color(0xFF2B2118),
+                        accent = MaterialTheme.colorScheme.tertiaryContainer,
+                        content = MaterialTheme.colorScheme.onTertiaryContainer,
                     )
                     ActionTile(
-                        "📊", strings.reportsAction,
+                        R.drawable.ic_bar_chart, strings.reportsAction,
                         onClick = { onNavigate("reports") },
                         modifier = Modifier.weight(1f),
-                        accent = StockLowContainer,
-                        content = StockLow,
+                        accent = MaterialTheme.colorScheme.primaryContainer,
+                        content = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
                 }
             }
@@ -173,7 +182,7 @@ fun HomeScreen(
         if (state.recentSales.isEmpty()) {
             item {
                 EmptyState(
-                    "🧾", strings.noSalesYet,
+                    strings.noSalesYet,
                     art = painterResource(R.drawable.ic_empty_ledger),
                 )
             }
@@ -190,7 +199,7 @@ private fun HeroCard(state: AppState, strings: Strings) {
             .fillMaxWidth()
             .background(
                 Brush.linearGradient(
-                    listOf(SariGreen, SariGreenDark, Color(0xFF14421A)),
+                    listOf(PandanBright, PandanGreen, PandanDeep),
                 ),
                 RoundedCornerShape(26.dp),
             )
@@ -212,30 +221,28 @@ private fun HeroCard(state: AppState, strings: Strings) {
             Spacer(Modifier.height(10.dp))
             Surface(color = Color.White.copy(alpha = 0.18f), shape = RoundedCornerShape(50)) {
                 Text(
-                    "📈 ${strings.todayProfit}: ${state.todayProfit.pesoShort()}",
-                    Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    "${strings.profit}: ${state.todayProfit.pesoShort()}",
+                    Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
                     style = MaterialTheme.typography.labelLarge,
                     color = Color.White,
                 )
             }
             Spacer(Modifier.height(6.dp))
-            val change = if (state.yesterdaySales > 0) {
-                (state.todaySales - state.yesterdaySales) / state.yesterdaySales * 100
-            } else {
-                0.0
-            }
-            val trend = if (state.yesterdaySales <= 0) {
-                "✨ ${strings.today}"
-            } else {
-                "${if (change >= 0) "▲ +" else "▼ "}${String.format(Locale.US, "%.0f", change)}%  ${strings.vsYesterday}"
-            }
-            Surface(color = Color.White.copy(alpha = 0.12f), shape = RoundedCornerShape(50)) {
-                Text(
-                    trend,
-                    Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color.White.copy(alpha = 0.95f),
-                )
+            if (state.yesterdaySales > 0) {
+                val change = (state.todaySales - state.yesterdaySales) / state.yesterdaySales * 100
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    AppIcon(
+                        if (change >= 0) R.drawable.ic_trending_up else R.drawable.ic_trending_down,
+                        size = 18.dp,
+                        tint = MangoYellow,
+                    )
+                    Text(
+                        "${String.format(Locale.US, "%+.0f", change)}% ${strings.vsYesterday}",
+                        Modifier.padding(start = 6.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White,
+                    )
+                }
             }
         }
         Image(
@@ -257,17 +264,15 @@ private fun InsightStrip(state: AppState, strings: Strings, onNavigate: (String)
             .pressable(onClick = { onNavigate("reports") }),
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
     ) {
         Row(
             Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("💡", fontSize = 20.sp)
-            Spacer(Modifier.padding(horizontal = 4.dp))
-            Column(Modifier.weight(1f)) {
+            IconTile(R.drawable.ic_savings, StockOkContainer, StockOk)
+            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 Text(
-                    "${strings.netProfit}: ${state.netTodayProfit.pesoShort()}",
+                    "${strings.netProfitToday}: ${state.netTodayProfit.pesoShort()}",
                     style = MaterialTheme.typography.titleMedium,
                 )
                 val best = state.bestSeller
@@ -281,17 +286,20 @@ private fun InsightStrip(state: AppState, strings: Strings, onNavigate: (String)
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Text("›", style = MaterialTheme.typography.titleLarge)
+            AppIcon(R.drawable.ic_chevron_right, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
 @Composable
 private fun AlertsCard(state: AppState, vm: AppViewModel, strings: Strings) {
-    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("⚠️ ${strings.alerts}", style = MaterialTheme.typography.titleMedium)
-            state.lowStock.take(3).forEach { p ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                AppIcon(R.drawable.ic_warning, size = 20.dp, tint = StockLow)
+                Text(strings.alerts, Modifier.padding(start = 8.dp), style = MaterialTheme.typography.titleMedium)
+            }
+            (state.outOfStock + state.lowStock).take(4).forEach { p ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(p.emoji, fontSize = 18.sp)
                     Text(
@@ -299,16 +307,16 @@ private fun AlertsCard(state: AppState, vm: AppViewModel, strings: Strings) {
                         Modifier.weight(1f).padding(horizontal = 8.dp),
                         style = MaterialTheme.typography.bodyMedium,
                     )
-                    Pill(strings.lowStockCount.fill("n" to p.stock), StockLowContainer, StockLow)
-                    Text(
-                        "＋12",
-                        modifier = Modifier
-                            .padding(start = 6.dp)
-                            .pressable(onClick = { vm.restock(p, 12) })
-                            .padding(horizontal = 6.dp, vertical = 3.dp),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
+                    if (p.stock <= 0) {
+                        Pill(strings.outOfStockLabel, StockOutContainer, StockOut)
+                    } else {
+                        Pill(strings.stockLeft.fill("n" to p.stock), StockLowContainer, StockLow)
+                    }
+                    FilledTonalButton(
+                        onClick = { vm.restock(p, 12) },
+                        modifier = Modifier.padding(start = 8.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp),
+                    ) { Text("+12") }
                 }
             }
             state.expiringSoon.take(2).forEach { p ->
@@ -335,15 +343,16 @@ private fun SaleRow(sale: Sale, strings: Strings) {
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
     ) {
         Row(
             Modifier.fillMaxWidth().padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceVariant) {
-                Text("🧾", fontSize = 16.sp, modifier = Modifier.padding(8.dp))
-            }
+            IconTile(
+                R.drawable.ic_receipt_long,
+                MaterialTheme.colorScheme.surfaceVariant,
+                MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,

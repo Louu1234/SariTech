@@ -24,6 +24,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -34,6 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,10 +44,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.saritech.R
 import com.saritech.data.Product
 import com.saritech.data.StockStatus
 import com.saritech.ui.AppState
@@ -53,17 +57,20 @@ import com.saritech.ui.AppViewModel
 import com.saritech.ui.Strings
 import com.saritech.ui.components.AmountField
 import com.saritech.ui.components.AppHeader
+import com.saritech.ui.components.AppIcon
+import com.saritech.ui.components.ChipIcon
 import com.saritech.ui.components.ConfirmDialog
 import com.saritech.ui.components.EmptyState
 import com.saritech.ui.components.PrimaryButton
+import com.saritech.ui.components.SearchField
 import com.saritech.ui.components.StockBadge
 import com.saritech.ui.components.pressable
 import com.saritech.ui.fill
 import com.saritech.ui.formatDate
 import com.saritech.ui.peso
 import com.saritech.ui.pesoShort
-import com.saritech.ui.theme.SariGreen
-import com.saritech.ui.theme.SariGreenDark
+import com.saritech.ui.theme.PandanBright
+import com.saritech.ui.theme.PandanDeep
 import com.saritech.ui.theme.categoryStyle
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -81,13 +88,21 @@ private val UNITS = listOf("pc", "pack", "sachet", "bottle", "can", "kg", "bar",
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StockScreen(vm: AppViewModel, state: AppState, strings: Strings) {
+fun StockScreen(
+    vm: AppViewModel,
+    state: AppState,
+    strings: Strings,
+    openNewProduct: Boolean,
+    onNewProductOpened: () -> Unit,
+) {
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(StockFilter.ALL) }
-    var showNew by rememberSaveable { mutableStateOf(false) }
+    var showNew by rememberSaveable { mutableStateOf(openNewProduct) }
     var editorFor by remember { mutableStateOf<Product?>(null) }
     var restockFor by remember { mutableStateOf<Product?>(null) }
     var deleteFor by remember { mutableStateOf<Product?>(null) }
+
+    LaunchedEffect(Unit) { onNewProductOpened() }
 
     val now = System.currentTimeMillis()
     val soon = now + 7L * 24 * 60 * 60 * 1000
@@ -104,18 +119,15 @@ fun StockScreen(vm: AppViewModel, state: AppState, strings: Strings) {
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            AppHeader(strings.navStock, subtitle = strings.itemsCount.fill("n" to state.products.size))
+            AppHeader(strings.stockTitle, subtitle = strings.itemsCount.fill("n" to state.products.size))
 
             ValuationBanner(state, strings, Modifier.padding(horizontal = 20.dp))
 
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
-                placeholder = { Text(strings.search) },
-                leadingIcon = { Text("🔍") },
-                singleLine = true,
-                shape = RoundedCornerShape(16.dp),
+            SearchField(
+                query,
+                { query = it },
+                strings.searchProducts,
+                Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
             )
 
             LazyRow(
@@ -125,7 +137,14 @@ fun StockScreen(vm: AppViewModel, state: AppState, strings: Strings) {
                 item { FilterChip(filter == StockFilter.ALL, { filter = StockFilter.ALL }, label = { Text(strings.all) }) }
                 item { FilterChip(filter == StockFilter.LOW, { filter = StockFilter.LOW }, label = { Text(strings.filterLow) }) }
                 item { FilterChip(filter == StockFilter.OUT, { filter = StockFilter.OUT }, label = { Text(strings.filterOut) }) }
-                item { FilterChip(filter == StockFilter.EXPIRING, { filter = StockFilter.EXPIRING }, label = { Text("⏰ ${strings.filterExpiring}") }) }
+                item {
+                    FilterChip(
+                        filter == StockFilter.EXPIRING,
+                        { filter = StockFilter.EXPIRING },
+                        label = { Text(strings.filterExpiring) },
+                        leadingIcon = { ChipIcon(R.drawable.ic_schedule) },
+                    )
+                }
             }
 
             LazyColumn(
@@ -134,7 +153,7 @@ fun StockScreen(vm: AppViewModel, state: AppState, strings: Strings) {
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (filtered.isEmpty()) {
-                    item { EmptyState("📦", strings.emptyStock) }
+                    item { EmptyState(if (state.products.isEmpty()) strings.emptyStock else strings.nothingFound) }
                 }
                 items(filtered, key = { it.id }) { product ->
                     StockRow(
@@ -151,8 +170,10 @@ fun StockScreen(vm: AppViewModel, state: AppState, strings: Strings) {
         ExtendedFloatingActionButton(
             onClick = { showNew = true },
             modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
-            icon = { Text("＋", fontSize = 18.sp) },
+            icon = { AppIcon(R.drawable.ic_add) },
             text = { Text(strings.newProduct) },
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
         )
     }
 
@@ -204,31 +225,35 @@ private fun ValuationBanner(state: AppState, strings: Strings, modifier: Modifie
     Box(
         modifier
             .fillMaxWidth()
-            .background(Brush.linearGradient(listOf(SariGreen, SariGreenDark)), RoundedCornerShape(20.dp))
+            .background(Brush.linearGradient(listOf(PandanBright, PandanDeep)), RoundedCornerShape(20.dp))
             .padding(14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(strings.stockValue, style = MaterialTheme.typography.labelSmall, color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.8f))
+                Text(strings.stockValue, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.8f))
                 Text(
                     state.stockCost.pesoShort(),
                     style = MaterialTheme.typography.titleLarge,
-                    color = androidx.compose.ui.graphics.Color.White,
+                    color = Color.White,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
                     "${strings.stockRetail}: ${state.stockRetail.pesoShort()}",
                     style = MaterialTheme.typography.labelSmall,
-                    color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f),
+                    color = Color.White.copy(alpha = 0.85f),
                 )
             }
-            Surface(color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.18f), shape = RoundedCornerShape(14.dp)) {
+            Surface(color = Color.White.copy(alpha = 0.18f), shape = RoundedCornerShape(14.dp)) {
                 Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), horizontalAlignment = Alignment.End) {
-                    Text("💰", fontSize = 18.sp)
+                    Text(
+                        strings.potentialProfit,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White.copy(alpha = 0.85f),
+                    )
                     Text(
                         (state.stockRetail - state.stockCost).pesoShort(),
                         style = MaterialTheme.typography.labelLarge,
-                        color = androidx.compose.ui.graphics.Color.White,
+                        color = Color.White,
                     )
                 }
             }
@@ -248,7 +273,6 @@ private fun StockRow(
         modifier = Modifier.fillMaxWidth().pressable(onClick = onEdit),
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
     ) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Surface(
@@ -285,7 +309,7 @@ private fun StockRow(
                 }
                 if (product.expiry != null) {
                     Text(
-                        "⏰ ${formatDate(product.expiry)}",
+                        strings.expiresOn.fill("date" to formatDate(product.expiry)),
                         style = MaterialTheme.typography.labelSmall,
                         color = if (product.expiry < System.currentTimeMillis()) {
                             MaterialTheme.colorScheme.error
@@ -297,8 +321,8 @@ private fun StockRow(
             }
             Column(horizontalAlignment = Alignment.End) {
                 StockBadge(product.stockStatus, strings, stock = product.stock)
-                TextButton(onClick = onRestock, contentPadding = PaddingValues(horizontal = 6.dp)) {
-                    Text("＋", style = MaterialTheme.typography.labelLarge)
+                FilledTonalIconButton(onClick = onRestock) {
+                    AppIcon(R.drawable.ic_add, size = 20.dp, description = strings.restock)
                 }
             }
         }
@@ -393,7 +417,8 @@ private fun ProductEditorSheet(
                     FilterChip(
                         selected = category == cat,
                         onClick = { category = cat },
-                        label = { Text("${categoryStyle(cat).icon} $cat") },
+                        label = { Text(strings.categoryLabel(cat)) },
+                        leadingIcon = { ChipIcon(categoryStyle(cat).icon) },
                     )
                 }
             }
@@ -481,7 +506,7 @@ private fun ProductEditorSheet(
                 FilterChip(selected = false, onClick = { expiryText = dateInDays(7) }, label = { Text("+1 wk") })
                 FilterChip(selected = false, onClick = { expiryText = dateInDays(30) }, label = { Text("+1 mo") })
                 if (expiryText.isNotBlank()) {
-                    FilterChip(selected = false, onClick = { expiryText = "" }, label = { Text("✕") })
+                    FilterChip(selected = false, onClick = { expiryText = "" }, label = { ChipIcon(R.drawable.ic_close) })
                 }
             }
 

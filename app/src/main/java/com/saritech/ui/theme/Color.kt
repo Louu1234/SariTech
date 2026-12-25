@@ -1,25 +1,58 @@
 package com.saritech.ui.theme
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-// SariTech brand palette - warm Filipino tindahan vibes
-val SariGreen = Color(0xFF2E7D32)
-val SariGreenDark = Color(0xFF1B5E20)
-val SariGreenLight = Color(0xFFA5D6A7)
-val MangoYellow = Color(0xFFF9A825)
-val MangoYellowLight = Color(0xFFFFF3C4)
-val ClayRed = Color(0xFFC62828)
-val WarmCream = Color(0xFFFFFBF2)
-val WarmSand = Color(0xFFF5EBD7)
-val Ink = Color(0xFF2B2118)
-val InkSoft = Color(0xFF6D5F52)
-val DarkBg = Color(0xFF171310)
-val DarkSurface = Color(0xFF241F1A)
+// Brand palette - pandan green, mangga yellow and gumamela red.
+val PandanGreen = Color(0xFF00694B)
+val PandanDeep = Color(0xFF00382A)
+val PandanBright = Color(0xFF007F5C)
+val PandanLight = Color(0xFFB8F0D6)
+val MangoYellow = Color(0xFFFFB627)
+val MangoYellowLight = Color(0xFFFFE3A8)
+val GumamelaRed = Color(0xFFB3261E)
+val Terracotta = Color(0xFFB8430F)
+val TerracottaDeep = Color(0xFF7F2A06)
+val Ink = Color(0xFF17211C)
 
-// Stock status colors
-val StockOk = Color(0xFF2E7D32)
-val StockOkContainer = Color(0xFFE3F2E4)
-val StockLow = Color(0xFFB26A00)
-val StockLowContainer = Color(0xFFFFF1CC)
-val StockOut = Color(0xFFC62828)
-val StockOutContainer = Color(0xFFFDE7E7)
+/** Status colors that must stay readable in both light and dark themes. */
+@Immutable
+data class StatusColors(
+    val ok: Color,
+    val okContainer: Color,
+    val low: Color,
+    val lowContainer: Color,
+    val out: Color,
+    val outContainer: Color,
+)
+
+val LightStatusColors = StatusColors(
+    ok = Color(0xFF00694B),
+    okContainer = Color(0xFFDDF5E8),
+    low = Color(0xFF8A5200),
+    lowContainer = Color(0xFFFFEFC9),
+    out = Color(0xFFB3261E),
+    outContainer = Color(0xFFFDE4E1),
+)
+
+val DarkStatusColors = StatusColors(
+    ok = Color(0xFF84D8B5),
+    okContainer = Color(0xFF0F3B2C),
+    low = Color(0xFFF6BE4F),
+    lowContainer = Color(0xFF40300A),
+    out = Color(0xFFFFB4AB),
+    outContainer = Color(0xFF4A1C19),
+)
+
+val LocalStatusColors = staticCompositionLocalOf { LightStatusColors }
+val LocalDarkTheme = staticCompositionLocalOf { false }
+
+val StockOk: Color @Composable @ReadOnlyComposable get() = LocalStatusColors.current.ok
+val StockOkContainer: Color @Composable @ReadOnlyComposable get() = LocalStatusColors.current.okContainer
+val StockLow: Color @Composable @ReadOnlyComposable get() = LocalStatusColors.current.low
+val StockLowContainer: Color @Composable @ReadOnlyComposable get() = LocalStatusColors.current.lowContainer
+val StockOut: Color @Composable @ReadOnlyComposable get() = LocalStatusColors.current.out
+val StockOutContainer: Color @Composable @ReadOnlyComposable get() = LocalStatusColors.current.outContainer

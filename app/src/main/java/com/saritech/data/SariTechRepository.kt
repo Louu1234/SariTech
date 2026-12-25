@@ -395,8 +395,8 @@ class SariTechRepository(context: Context) {
 
     // ------------------------------------------------------------ cash closings
 
-    /** Cash sales since the last closing, minus expenses since the last closing. */
-    suspend fun expectedCash(): Pair<Double, String> = withContext(io) {
+    /** Cash sales minus expenses since the last closing, and when that closing was (null if none). */
+    suspend fun expectedCash(): Pair<Double, Long?> = withContext(io) {
         val db = helper.readableDatabase
         val lastClosing = db.rawQuery(
             "SELECT COALESCE(MAX(created_at), 0) FROM cash_closings", null,
@@ -412,9 +412,7 @@ class SariTechRepository(context: Context) {
             arrayOf(lastClosing.toString()),
         ).use { c -> if (c.moveToFirst()) c.getDouble(0) else 0.0 }
 
-        val fmt = SimpleDateFormat("MMM d, h:mm a", Locale.getDefault())
-        val sinceLabel = if (lastClosing == 0L) "All time" else "Since ${fmt.format(Date(lastClosing))}"
-        (cashSales - expenses) to sinceLabel
+        (cashSales - expenses) to lastClosing.takeIf { it > 0L }
     }
 
     suspend fun cashClosings(): List<CashClosing> = withContext(io) {
@@ -443,7 +441,7 @@ class SariTechRepository(context: Context) {
     suspend fun exportJson(): String = withContext(io) {
         val db = helper.readableDatabase
         val root = JSONObject()
-        root.put("app", "SariTech")
+        root.put("app", BACKUP_APP_ID)
         root.put("version", DbHelper.DB_VERSION)
         root.put("exportedAt", System.currentTimeMillis())
 
@@ -539,7 +537,7 @@ class SariTechRepository(context: Context) {
     /** Restores a JSON backup in one transaction. Throws if the file is invalid. */
     suspend fun restoreFromJson(json: String) = withContext(io) {
         val root = JSONObject(json)
-        require(root.optString("app") == "SariTech") { "Not a SariTech backup" }
+        require(root.optString("app") == BACKUP_APP_ID) { "Not a TindaKo backup" }
         val db = helper.writableDatabase
         db.beginTransaction()
         try {
@@ -604,7 +602,7 @@ class SariTechRepository(context: Context) {
         val db = helper.readableDatabase
         val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date())
         val sb = StringBuilder()
-        sb.appendLine("SariTech backup,$stamp")
+        sb.appendLine("TindaKo backup,$stamp")
 
         sb.appendLine()
         sb.appendLine("PRODUCTS")
@@ -771,6 +769,9 @@ class SariTechRepository(context: Context) {
         }
 
     companion object {
+        /** The app's original name. Keep it, or existing backup files stop restoring. */
+        private const val BACKUP_APP_ID = "SariTech"
+
         fun dayStart(millis: Long): Long = Calendar.getInstance().apply {
             timeInMillis = millis
             set(Calendar.HOUR_OF_DAY, 0)

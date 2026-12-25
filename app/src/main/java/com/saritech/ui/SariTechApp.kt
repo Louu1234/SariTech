@@ -10,6 +10,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -18,7 +20,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.sp
+import com.saritech.R
+import com.saritech.ui.components.AppIcon
 import com.saritech.ui.screens.CustomerDetailScreen
 import com.saritech.ui.screens.HomeScreen
 import com.saritech.ui.screens.ReportsScreen
@@ -44,6 +47,7 @@ fun SariTechApp(vm: AppViewModel, state: AppState) {
 
     var route by rememberSaveable { mutableStateOf("home") }
     var returnRoute by rememberSaveable { mutableStateOf("home") }
+    var openNewProduct by rememberSaveable { mutableStateOf(false) }
     val isRoot = route in TAB_ROUTES
 
     fun openDetail(target: String) {
@@ -51,7 +55,7 @@ fun SariTechApp(vm: AppViewModel, state: AppState) {
         route = target
     }
 
-    BackHandler(enabled = !isRoot) { route = returnRoute }
+    BackHandler(enabled = route != "home") { route = if (isRoot) "home" else returnRoute }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
@@ -62,8 +66,13 @@ fun SariTechApp(vm: AppViewModel, state: AppState) {
                         NavigationBarItem(
                             selected = route == tab,
                             onClick = { route = tab },
-                            icon = { Text(tabEmoji(tab), fontSize = 20.sp) },
-                            label = { Text(tabLabel(tab, strings)) },
+                            icon = { AppIcon(tabIcon(tab, selected = route == tab)) },
+                            label = { Text(tabLabel(tab, strings), maxLines = 1) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                            ),
                         )
                     }
                 }
@@ -78,9 +87,19 @@ fun SariTechApp(vm: AppViewModel, state: AppState) {
                     strings = strings,
                     onOpenSettings = { openDetail("settings") },
                     onNavigate = { route = it },
+                    onAddProduct = {
+                        openNewProduct = true
+                        route = "stock"
+                    },
                 )
                 route == "sell" -> SellScreen(vm, state, strings)
-                route == "stock" -> StockScreen(vm, state, strings)
+                route == "stock" -> StockScreen(
+                    vm = vm,
+                    state = state,
+                    strings = strings,
+                    openNewProduct = openNewProduct,
+                    onNewProductOpened = { openNewProduct = false },
+                )
                 route == "utang" -> UtangScreen(vm, state, strings) { id -> openDetail("customer:$id") }
                 route == "reports" -> ReportsScreen(vm, state, strings)
                 route == "settings" -> SettingsScreen(vm, state, strings, onBack = { route = returnRoute })
@@ -93,12 +112,12 @@ fun SariTechApp(vm: AppViewModel, state: AppState) {
     }
 }
 
-private fun tabEmoji(tab: String): String = when (tab) {
-    "home" -> "🏠"
-    "sell" -> "🛒"
-    "stock" -> "📦"
-    "utang" -> "📒"
-    else -> "📊"
+private fun tabIcon(tab: String, selected: Boolean): Int = when (tab) {
+    "home" -> if (selected) R.drawable.ic_home else R.drawable.ic_home_outline
+    "sell" -> if (selected) R.drawable.ic_shopping_cart else R.drawable.ic_shopping_cart_outline
+    "stock" -> if (selected) R.drawable.ic_inventory_2 else R.drawable.ic_inventory_2_outline
+    "utang" -> if (selected) R.drawable.ic_menu_book else R.drawable.ic_menu_book_outline
+    else -> if (selected) R.drawable.ic_bar_chart else R.drawable.ic_bar_chart_outline
 }
 
 private fun tabLabel(tab: String, strings: Strings): String = when (tab) {

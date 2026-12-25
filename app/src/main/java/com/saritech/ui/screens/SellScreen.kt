@@ -2,7 +2,7 @@ package com.saritech.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.background
@@ -33,7 +33,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -47,13 +46,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.saritech.R
 import com.saritech.data.CartLine
 import com.saritech.data.PaymentMethod
 import com.saritech.data.Product
@@ -63,17 +62,20 @@ import com.saritech.ui.Receipt
 import com.saritech.ui.Strings
 import com.saritech.ui.components.AmountField
 import com.saritech.ui.components.AppHeader
+import com.saritech.ui.components.AppIcon
+import com.saritech.ui.components.ChipIcon
 import com.saritech.ui.components.EmptyState
+import com.saritech.ui.components.IconLabel
 import com.saritech.ui.components.PaymentBadge
 import com.saritech.ui.components.PrimaryButton
 import com.saritech.ui.components.QtyStepper
+import com.saritech.ui.components.SearchField
 import com.saritech.ui.components.StockBadge
 import com.saritech.ui.components.StockBar
 import com.saritech.ui.components.pressable
 import com.saritech.ui.fill
 import com.saritech.ui.peso
 import com.saritech.ui.pesoShort
-import com.saritech.ui.theme.SariGreen
 import com.saritech.ui.theme.StockLow
 import com.saritech.ui.theme.StockOk
 import com.saritech.ui.theme.StockOut
@@ -95,17 +97,9 @@ fun SellScreen(vm: AppViewModel, state: AppState, strings: Strings) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        AppHeader(strings.navSell, subtitle = state.settings.storeName)
+        AppHeader(strings.sellTitle, subtitle = state.settings.storeName)
 
-        OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-            placeholder = { Text(strings.searchProducts) },
-            leadingIcon = { Text("🔍") },
-            singleLine = true,
-            shape = RoundedCornerShape(16.dp),
-        )
+        SearchField(query, { query = it }, strings.searchProducts, Modifier.padding(horizontal = 20.dp))
 
         LazyRow(
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
@@ -123,7 +117,8 @@ fun SellScreen(vm: AppViewModel, state: AppState, strings: Strings) {
                 FilterChip(
                     selected = category == cat,
                     onClick = { category = cat },
-                    label = { Text("${style.icon} $cat") },
+                    label = { Text(strings.categoryLabel(cat)) },
+                    leadingIcon = { ChipIcon(style.icon) },
                 )
             }
         }
@@ -140,7 +135,7 @@ fun SellScreen(vm: AppViewModel, state: AppState, strings: Strings) {
             }
             if (filtered.isEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    EmptyState("🔍", strings.nothingFound)
+                    EmptyState(if (state.products.isEmpty()) strings.emptyStock else strings.nothingFound)
                 }
             }
         }
@@ -177,7 +172,6 @@ private fun ProductCard(product: Product, strings: Strings, onClick: () -> Unit)
             .pressable(onClick = onClick, enabled = enabled),
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
     ) {
         Column {
             Box(
@@ -256,7 +250,7 @@ private fun CartBar(state: AppState, strings: Strings, onCheckout: () -> Unit) {
                 onClick = onCheckout,
                 enabled = state.cart.isNotEmpty(),
                 shape = RoundedCornerShape(14.dp),
-            ) { Text("🛒 ${strings.checkout}") }
+            ) { IconLabel(R.drawable.ic_shopping_cart, strings.checkout) }
         }
     }
 }
@@ -275,6 +269,7 @@ private fun CheckoutSheet(
     var cashText by rememberSaveable { mutableStateOf("") }
     val cash = cashText.toDoubleOrNull()
     val change = (cash ?: state.cartTotal) - state.cartTotal
+    val isShort = change < -0.005
     val selectedCustomerId = customerId.takeIf { it > 0 }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
@@ -305,25 +300,29 @@ private fun CheckoutSheet(
                 FilterChip(
                     selected = payment == PaymentMethod.CASH,
                     onClick = { payment = PaymentMethod.CASH },
-                    label = { Text("💵 ${strings.cash}") },
+                    label = { Text(strings.cash) },
+                    leadingIcon = { ChipIcon(R.drawable.ic_payments) },
                 )
                 FilterChip(
                     selected = payment == PaymentMethod.UTANG,
                     onClick = { payment = PaymentMethod.UTANG },
-                    label = { Text("📒 ${strings.utang}") },
+                    label = { Text(strings.utang) },
+                    leadingIcon = { ChipIcon(R.drawable.ic_menu_book) },
                     enabled = state.customers.isNotEmpty(),
+                )
+            }
+
+            if (state.customers.isEmpty()) {
+                Text(
+                    strings.noCustomersHint,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
             if (payment == PaymentMethod.UTANG) {
                 Spacer(Modifier.height(8.dp))
-                if (state.customers.isEmpty()) {
-                    Text(
-                        strings.noCustomersHint,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                } else {
+                if (state.customers.isNotEmpty()) {
                     Text(strings.chooseCustomer, style = MaterialTheme.typography.labelLarge)
                     Spacer(Modifier.height(4.dp))
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -350,18 +349,18 @@ private fun CheckoutSheet(
                     contentPadding = PaddingValues(vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    items(listOf(20, 50, 100, 200, 500, 1000)) { amount ->
-                        FilterChip(
-                            selected = cash == amount.toDouble(),
-                            onClick = { cashText = amount.toString() },
-                            label = { Text("₱$amount") },
-                        )
-                    }
                     item {
                         FilterChip(
                             selected = cash != null && cash == state.cartTotal,
                             onClick = { cashText = String.format(Locale.US, "%.2f", state.cartTotal) },
                             label = { Text(strings.exact) },
+                        )
+                    }
+                    items(listOf(20, 50, 100, 200, 500, 1000)) { amount ->
+                        FilterChip(
+                            selected = cash == amount.toDouble(),
+                            onClick = { cashText = amount.toString() },
+                            label = { Text("₱$amount") },
                         )
                     }
                 }
@@ -373,9 +372,9 @@ private fun CheckoutSheet(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
-                        if (change >= 0) change.peso() else "${strings.shortAmount} ${(-change).peso()}",
+                        if (!isShort) change.coerceAtLeast(0.0).peso() else "${strings.shortAmount} ${(-change).peso()}",
                         style = MaterialTheme.typography.titleMedium,
-                        color = if (change >= 0) SariGreen else MaterialTheme.colorScheme.error,
+                        color = if (!isShort) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                     )
                 }
             }
@@ -389,7 +388,7 @@ private fun CheckoutSheet(
                 },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = state.cart.isNotEmpty() &&
-                    (payment == PaymentMethod.CASH || selectedCustomerId != null),
+                    (if (payment == PaymentMethod.CASH) !isShort else selectedCustomerId != null),
             )
         }
     }
@@ -431,17 +430,13 @@ private fun CartLineRow(line: CartLine, vm: AppViewModel) {
 @Composable
 private fun ReceiptDialog(vm: AppViewModel, receipt: Receipt, strings: Strings, onDone: () -> Unit) {
     val context = LocalContext.current
-    val scale by animateFloatAsState(
-        targetValue = 1f,
-        animationSpec = spring(dampingRatio = 0.45f, stiffness = 220f),
-        label = "celebrate",
-    )
+    val celebration = remember { MutableTransitionState(false).apply { targetState = true } }
     AlertDialog(
         onDismissRequest = onDone,
         confirmButton = { TextButton(onClick = onDone) { Text(strings.done) } },
         dismissButton = {
             TextButton(onClick = { vm.sendReceipt(context, receipt) }) {
-                Text("📤 ${strings.shareReceipt}")
+                IconLabel(R.drawable.ic_share, strings.shareReceipt)
             }
         },
         title = { Text(strings.saleComplete) },
@@ -450,15 +445,14 @@ private fun ReceiptDialog(vm: AppViewModel, receipt: Receipt, strings: Strings, 
                 Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                AnimatedVisibility(visible = true, enter = scaleIn(spring(dampingRatio = 0.4f)) + fadeIn()) {
-                    Text("🎉", fontSize = 48.sp, modifier = Modifier.pressable(onClick = { vm.sendReceipt(context, receipt) }))
+                AnimatedVisibility(celebration, enter = scaleIn(spring(dampingRatio = 0.4f)) + fadeIn()) {
+                    AppIcon(R.drawable.ic_check_circle, size = 64.dp, tint = MaterialTheme.colorScheme.primary)
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(
                     receipt.total.peso(),
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.scale(scale),
                 )
                 Spacer(Modifier.height(6.dp))
                 Row(

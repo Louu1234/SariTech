@@ -6,6 +6,7 @@ import com.saritech.data.StockStatus
 import com.saritech.ui.EnglishStrings
 import com.saritech.ui.FilipinoStrings
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -64,9 +65,24 @@ class ProductTest {
         assertTrue(en.contains("SariTech Store"))
         assertTrue(en.contains("₱100.00"))
 
-        val fil = FilipinoStrings.smsAll("SariTech Store", "₱100.00")
+        val fil = FilipinoStrings.smsAll("SariTech Store")
         assertTrue(fil.contains("SariTech Store"))
-        assertTrue(fil.contains("₱100.00"))
         assertTrue(fil.contains("po"))
+    }
+
+    @Test
+    fun batchSms_neverStatesABalance() {
+        listOf(EnglishStrings, FilipinoStrings).forEach { s ->
+            val text = s.smsAll("SariTech Store")
+            assertFalse(text.contains("₱"))
+            assertFalse(text.contains("{"))
+        }
+    }
+
+    @Test
+    fun categoryLabel_translatesKnownAndKeepsCustom() {
+        assertEquals("Drinks", EnglishStrings.categoryLabel("Drinks"))
+        assertEquals("Inumin", FilipinoStrings.categoryLabel("Drinks"))
+        assertEquals("Bigas", FilipinoStrings.categoryLabel("Bigas"))
     }
 }

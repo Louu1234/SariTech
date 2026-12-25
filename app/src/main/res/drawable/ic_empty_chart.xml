@@ -7,10 +7,10 @@
     <!-- axes -->
     <path android:fillColor="#8D8071" android:pathData="M20,24 h4 v76 h76 v4 H20 z" />
     <!-- bars -->
-    <path android:fillColor="#A5D6A7" android:pathData="M32,72 h12 v28 h-12 z" />
-    <path android:fillColor="#A5D6A7" android:pathData="M52,58 h12 v42 h-12 z" />
-    <path android:fillColor="#2E7D32" android:pathData="M72,42 h12 v58 h-12 z" />
+    <path android:fillColor="#84D8B5" android:pathData="M32,72 h12 v28 h-12 z" />
+    <path android:fillColor="#84D8B5" android:pathData="M52,58 h12 v42 h-12 z" />
+    <path android:fillColor="#00694B" android:pathData="M72,42 h12 v58 h-12 z" />
     <!-- trend arrow -->
-    <path android:fillColor="#F9A825" android:pathData="M32,56 L54,42 L72,30 L94,20 L94,26 L75,36 L56,49 L34,62 Z" />
-    <path android:fillColor="#F9A825" android:pathData="M86,18 h10 v10 l-4,-4 -8,6 -2,-3 8,-6 z" />
+    <path android:fillColor="#FFB627" android:pathData="M32,56 L54,42 L72,30 L94,20 L94,26 L75,36 L56,49 L34,62 Z" />
+    <path android:fillColor="#FFB627" android:pathData="M86,18 h10 v10 l-4,-4 -8,6 -2,-3 8,-6 z" />
 </vector>

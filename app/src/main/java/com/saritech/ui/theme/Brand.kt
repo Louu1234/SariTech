@@ -1,36 +1,54 @@
 package com.saritech.ui.theme
 
+import androidx.annotation.DrawableRes
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.lerp
+import com.saritech.R
 
 /** Signature color accent for each product category. */
 data class CategoryStyle(
     val tint: Color,
     val container: Color,
-    val icon: String,
+    @param:DrawableRes val icon: Int,
 )
 
-fun categoryStyle(category: String): CategoryStyle = when (category.lowercase()) {
-    "drinks" -> CategoryStyle(Color(0xFF0277BD), Color(0xFFE1F5FE), "🥤")
-    "food" -> CategoryStyle(Color(0xFFE65100), Color(0xFFFFF0E0), "🍚")
-    "snacks" -> CategoryStyle(Color(0xFFAD1457), Color(0xFFFCE4EC), "🍿")
-    "household" -> CategoryStyle(Color(0xFF6A1B9A), Color(0xFFF3E5F5), "🧼")
-    "load" -> CategoryStyle(Color(0xFF00838F), Color(0xFFE0F7FA), "📱")
-    else -> CategoryStyle(SariGreen, Color(0xFFE8F5E9), "🛒")
+@Composable
+@ReadOnlyComposable
+fun categoryStyle(category: String): CategoryStyle {
+    val (tint, icon) = when (category.lowercase()) {
+        "drinks" -> Color(0xFF0B6BA8) to R.drawable.ic_local_cafe
+        "food" -> Color(0xFFB8430F) to R.drawable.ic_rice_bowl
+        "snacks" -> Color(0xFFA8265E) to R.drawable.ic_cookie
+        "household" -> Color(0xFF6B4BA3) to R.drawable.ic_soap
+        "load" -> Color(0xFF00727D) to R.drawable.ic_smartphone
+        else -> PandanGreen to R.drawable.ic_category
+    }
+    val surface = MaterialTheme.colorScheme.surface
+    return if (LocalDarkTheme.current) {
+        CategoryStyle(lerp(tint, Color.White, 0.55f), tint.copy(alpha = 0.38f).compositeOver(surface), icon)
+    } else {
+        CategoryStyle(tint, tint.copy(alpha = 0.12f).compositeOver(surface), icon)
+    }
 }
 
 /** Expense category presets with icons. */
 val ExpenseCategories = listOf(
-    "Delivery" to "🚚",
-    "Electricity" to "💡",
-    "Rent" to "🏠",
-    "Supplies" to "📦",
-    "Load" to "📱",
-    "Other" to "🧾",
+    "Delivery" to R.drawable.ic_local_shipping,
+    "Electricity" to R.drawable.ic_bolt,
+    "Rent" to R.drawable.ic_home_work,
+    "Supplies" to R.drawable.ic_inventory_2,
+    "Load" to R.drawable.ic_smartphone,
+    "Other" to R.drawable.ic_receipt,
 )
 
-fun expenseIcon(category: String): String =
-    ExpenseCategories.firstOrNull { it.first.equals(category, ignoreCase = true) }?.second ?: "🧾"
+@DrawableRes
+fun expenseIcon(category: String): Int =
+    ExpenseCategories.firstOrNull { it.first.equals(category, ignoreCase = true) }?.second ?: R.drawable.ic_receipt
 
 /** Applies a global font scale while preserving the base typography design. */
 fun scaledTypography(scale: Float): Typography {

@@ -1,14 +1,13 @@
 package com.saritech.ui
 
 import android.app.Application
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.saritech.R
 import com.saritech.data.CartLine
 import com.saritech.data.CashClosing
 import com.saritech.data.CreditEntry
@@ -59,7 +58,7 @@ data class AppState(
     val periodExpenses: Double = 0.0,
     val cashClosings: List<CashClosing> = emptyList(),
     val expectedCash: Double = 0.0,
-    val expectedCashSince: String = "",
+    val expectedCashSince: Long? = null,
     val stockCost: Double = 0.0,
     val stockRetail: Double = 0.0,
     val cart: List<CartLine> = emptyList(),
@@ -128,7 +127,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             val periodList = repo.salesSince(since)
             val expenses = repo.expensesSince(SariTechRepository.sinceDays(30))
             val closings = repo.cashClosings()
-            val (expectedCash, sinceLabel) = repo.expectedCash()
+            val (expectedCash, lastClosing) = repo.expectedCash()
             val (stockCost, stockRetail, _) = repo.stockValuation()
 
             _state.update { s ->
@@ -147,7 +146,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     periodExpenses = periodExpenses,
                     cashClosings = closings,
                     expectedCash = expectedCash,
-                    expectedCashSince = sinceLabel,
+                    expectedCashSince = lastClosing,
                     stockCost = stockCost,
                     stockRetail = stockRetail,
                     periodSales = periodSales,
@@ -255,8 +254,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             add("${s.payment}: ${if (receipt.payment == PaymentMethod.CASH) s.cash else s.utang}")
             if (receipt.change != null) add("${s.change}: ${receipt.change.peso()}")
             if (receipt.customerName != null) add("${s.customerLabel}: ${receipt.customerName}")
-            add("${s.profitThisSale}: ${receipt.profit.peso()}")
-            add("SariTech · ${s.offlineNote}")
+            add(getApplication<Application>().getString(R.string.app_name))
         }
         return lines.joinToString("\n")
     }
@@ -373,23 +371,21 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun sendReceipt(context: Context, receipt: Receipt) {
+    fun sendReceipt(context: Context, receipt: Receipt) =
+        shareText(context, receiptText(receipt), strings.shareReceipt)
+
+    fun shareText(context: Context, text: String, title: String) {
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, receiptText(receipt))
+            putExtra(Intent.EXTRA_TEXT, text)
         }
-        runCatching { context.startActivity(Intent.createChooser(intent, strings.shareReceipt)) }
-    }
-
-    fun copyText(context: Context, text: String) {
-        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        clipboard.setPrimaryClip(ClipData.newPlainText("SariTech", text))
+        runCatching { context.startActivity(Intent.createChooser(intent, title)) }
     }
 
     // ---------------------------------------------------------------- settings
 
     private fun loadSettings() = StoreSettings(
-        storeName = prefs.getString(KEY_STORE, null) ?: "SariTech Store",
+        storeName = prefs.getString(KEY_STORE, null) ?: "My Sari-Sari Store",
         ownerName = prefs.getString(KEY_OWNER, null) ?: "Boss",
         language = runCatching { Lang.valueOf(prefs.getString(KEY_LANG, Lang.EN.name)!!) }.getOrDefault(Lang.EN),
         themeMode = runCatching { ThemeMode.valueOf(prefs.getString(KEY_THEME, ThemeMode.SYSTEM.name)!!) }

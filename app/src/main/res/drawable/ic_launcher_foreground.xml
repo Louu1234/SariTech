@@ -4,25 +4,15 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- roof / awning -->
-    <path android:fillColor="#C62828" android:pathData="M18,34 L26,22 H82 L90,34 Z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M34,22 h12 l-6,12 h-16 z" android:fillAlpha="0.95" />
-    <path android:fillColor="#FFFFFF" android:pathData="M58,22 h12 l0,12 h-14 z" android:fillAlpha="0.95" />
-    <path android:fillColor="#FFFFFF" android:pathData="M80,22 h2 l6,12 h-8 z" android:fillAlpha="0.95" />
-
     <!-- shop body -->
-    <path android:fillColor="#FFF8E7" android:pathData="M26,34 H82 V84 A4,4 0 0 1 78,88 H30 A4,4 0 0 1 26,84 Z" />
-    <path android:fillColor="#F9A825" android:pathData="M32,39 H76 V45 H32 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M36,46 H72 V74 A3,3 0 0 1 69,77 H39 A3,3 0 0 1 36,74 Z" />
 
-    <!-- door -->
-    <path android:fillColor="#2E7D32" android:pathData="M46,56 A8,8 0 0 1 62,56 V88 H46 Z" />
-    <path android:fillColor="#1B5E20" android:pathData="M49,58 A5,5 0 0 1 59,58 V88 H49 Z" />
-    <path android:fillColor="#F9A825" android:pathData="M57,70 a2,2 0,1 1,-0.01 0 z" />
+    <!-- awning -->
+    <path android:fillColor="#FFB627" android:pathData="M35,33 H44.5 L42.5,48 A5.75,5.75 0 0 1 31,48 Z M54,33 H63.5 L65.5,48 A5.75,5.75 0 0 1 54,48 Z" />
+    <path android:fillColor="#FFF3D6" android:pathData="M44.5,33 H54 V48 A5.75,5.75 0 0 1 42.5,48 Z M63.5,33 H73 L77,48 A5.75,5.75 0 0 1 65.5,48 Z" />
 
-    <!-- windows -->
-    <path android:fillColor="#2E7D32" android:pathData="M32,52 H42 V68 H32 Z M66,52 H76 V68 H66 Z" />
-    <path android:fillColor="#FFF8E7" android:pathData="M32,59 H42 V62 H32 Z M66,59 H76 V62 H66 Z" />
-
-    <!-- base -->
-    <path android:fillColor="#8D6E63" android:pathData="M22,86 H86 V90 H22 Z" />
+    <!-- peso sign -->
+    <path android:fillColor="#00694B" android:pathData="M49.5,57 H52.5 V73 H49.5 Z" />
+    <path android:fillColor="#00694B" android:pathData="M52.5,57 H55 A5,5 0 0 1 55,67 H52.5 V64.4 H55 A2.4,2.4 0 0 0 55,59.6 H52.5 Z" />
+    <path android:fillColor="#00694B" android:pathData="M46.5,59.4 H62 V61 H46.5 Z M46.5,62.9 H62 V64.5 H46.5 Z" />
 </vector>

@@ -3,6 +3,7 @@ package com.saritech.ui.screens
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,15 +15,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -53,13 +58,17 @@ import com.saritech.ui.AppViewModel
 import com.saritech.ui.Strings
 import com.saritech.ui.components.AmountField
 import com.saritech.ui.components.AppHeader
+import com.saritech.ui.components.AppIcon
+import com.saritech.ui.components.ChipIcon
 import com.saritech.ui.components.ConfirmDialog
 import com.saritech.ui.components.EmptyState
+import com.saritech.ui.components.IconLabel
+import com.saritech.ui.components.IconTile
 import com.saritech.ui.components.PaymentBadge
 import com.saritech.ui.components.PrimaryButton
 import com.saritech.ui.components.SectionTitle
+import com.saritech.ui.components.SegmentedChoice
 import com.saritech.ui.components.StatCard
-import com.saritech.ui.components.pressable
 import com.saritech.ui.fill
 import com.saritech.ui.formatDate
 import com.saritech.ui.formatDateTime
@@ -68,9 +77,9 @@ import com.saritech.ui.formatWeekday
 import com.saritech.ui.peso
 import com.saritech.ui.pesoShort
 import com.saritech.ui.theme.MangoYellow
-import com.saritech.ui.theme.MangoYellowLight
-import com.saritech.ui.theme.SariGreen
-import com.saritech.ui.theme.SariGreenDark
+import com.saritech.ui.theme.PandanBright
+import com.saritech.ui.theme.PandanDeep
+import com.saritech.ui.theme.StockOk
 import com.saritech.ui.theme.StockOkContainer
 import com.saritech.ui.theme.StockOut
 import com.saritech.ui.theme.StockOutContainer
@@ -81,6 +90,7 @@ import com.saritech.ui.theme.expenseIcon
 fun ReportsScreen(vm: AppViewModel, state: AppState, strings: Strings) {
     var showExpense by remember { mutableStateOf(false) }
     var showClosing by remember { mutableStateOf(false) }
+    var deleteExpenseFor by remember { mutableStateOf<Expense?>(null) }
     var voidFor by remember { mutableStateOf<Sale?>(null) }
     var section by remember { mutableStateOf(0) } // 0 = sales, 1 = expenses, 2 = cash
     val context = LocalContext.current
@@ -91,25 +101,23 @@ fun ReportsScreen(vm: AppViewModel, state: AppState, strings: Strings) {
             .verticalScroll(rememberScrollState())
             .padding(bottom = 32.dp),
     ) {
-        AppHeader(strings.navReports, subtitle = state.settings.storeName)
+        AppHeader(strings.reportsTitle, subtitle = state.settings.storeName)
 
-        Row(
-            Modifier.padding(horizontal = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            FilterChip(state.reportDays == 1, { vm.setReportDays(1) }, label = { Text(strings.today) })
-            FilterChip(state.reportDays == 7, { vm.setReportDays(7) }, label = { Text(strings.last7Days) })
-            FilterChip(state.reportDays == 30, { vm.setReportDays(30) }, label = { Text(strings.last30Days) })
-        }
+        SegmentedChoice(
+            options = listOf(1 to strings.today, 7 to strings.last7Days, 30 to strings.last30Days),
+            selected = state.reportDays,
+            onSelect = vm::setReportDays,
+            modifier = Modifier.padding(horizontal = 20.dp),
+        )
 
         Spacer(Modifier.height(8.dp))
         Row(
-            Modifier.padding(horizontal = 20.dp),
+            Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            FilterChip(section == 0, { section = 0 }, label = { Text("📊 ${strings.sales}") })
-            FilterChip(section == 1, { section = 1 }, label = { Text("💸 ${strings.expenses}") })
-            FilterChip(section == 2, { section = 2 }, label = { Text("💰 ${strings.cashClosing}") })
+            FilterChip(section == 0, { section = 0 }, label = { Text(strings.sales) }, leadingIcon = { ChipIcon(R.drawable.ic_bar_chart) })
+            FilterChip(section == 1, { section = 1 }, label = { Text(strings.expenses) }, leadingIcon = { ChipIcon(R.drawable.ic_receipt) })
+            FilterChip(section == 2, { section = 2 }, label = { Text(strings.cashClosing) }, leadingIcon = { ChipIcon(R.drawable.ic_point_of_sale) })
         }
 
         Spacer(Modifier.height(12.dp))
@@ -118,14 +126,14 @@ fun ReportsScreen(vm: AppViewModel, state: AppState, strings: Strings) {
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             StatCard(
-                "🛒", state.periodSales.pesoShort(), strings.sales, Modifier.weight(1f),
+                R.drawable.ic_shopping_cart, state.periodSales.pesoShort(), strings.sales, Modifier.weight(1f),
                 container = MaterialTheme.colorScheme.primaryContainer,
                 content = MaterialTheme.colorScheme.onPrimaryContainer,
             )
             StatCard(
-                "📈", state.periodProfit.pesoShort(), strings.profit, Modifier.weight(1f),
+                R.drawable.ic_trending_up, state.periodProfit.pesoShort(), strings.profit, Modifier.weight(1f),
                 container = StockOkContainer,
-                content = SariGreen,
+                content = StockOk,
             )
         }
         Spacer(Modifier.height(10.dp))
@@ -134,14 +142,14 @@ fun ReportsScreen(vm: AppViewModel, state: AppState, strings: Strings) {
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             StatCard(
-                "💸", state.periodExpenses.pesoShort(), strings.expenses, Modifier.weight(1f),
+                R.drawable.ic_receipt, state.periodExpenses.pesoShort(), strings.expenses, Modifier.weight(1f),
                 container = StockOutContainer,
                 content = StockOut,
             )
             StatCard(
-                "💰", state.netPeriodProfit.pesoShort(), strings.netProfit, Modifier.weight(1f),
-                container = MangoYellowLight,
-                content = Color(0xFF2B2118),
+                R.drawable.ic_savings, state.netPeriodProfit.pesoShort(), strings.netProfit, Modifier.weight(1f),
+                container = MaterialTheme.colorScheme.secondaryContainer,
+                content = MaterialTheme.colorScheme.onSecondaryContainer,
             )
         }
 
@@ -158,28 +166,24 @@ fun ReportsScreen(vm: AppViewModel, state: AppState, strings: Strings) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     SectionTitle(strings.salesHistory, Modifier.weight(1f))
-                    Text(
-                        "📤 ${strings.shareReport}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.pressable(onClick = {
+                    TextButton(
+                        onClick = {
                             val summary = buildString {
-                                appendLine("${state.settings.storeEmoji} ${state.settings.storeName} - ${strings.navReports}")
+                                appendLine("${state.settings.storeEmoji} ${state.settings.storeName} - ${strings.reportsTitle}")
                                 appendLine("${strings.sales}: ${state.periodSales.peso()}")
                                 appendLine("${strings.profit}: ${state.periodProfit.peso()}")
                                 appendLine("${strings.expenses}: ${state.periodExpenses.peso()}")
                                 appendLine("${strings.netProfit}: ${state.netPeriodProfit.peso()}")
                                 appendLine("${strings.outstandingUtang}: ${state.totalUtang.peso()}")
                             }
-                            vm.copyText(context, summary)
-                        })
-                        .padding(horizontal = 6.dp, vertical = 4.dp),
-                    )
+                            vm.shareText(context, summary, strings.shareReport)
+                        },
+                    ) { IconLabel(R.drawable.ic_share, strings.shareReport) }
                 }
                 Spacer(Modifier.height(4.dp))
                 if (state.periodSalesList.isEmpty()) {
                     EmptyState(
-                        "📊", strings.noDataYet,
+                        strings.noDataYet,
                         art = painterResource(R.drawable.ic_empty_chart),
                     )
                 } else {
@@ -191,7 +195,7 @@ fun ReportsScreen(vm: AppViewModel, state: AppState, strings: Strings) {
             1 -> {
                 Row(Modifier.padding(horizontal = 20.dp)) {
                     PrimaryButton(
-                        text = "＋ ${strings.addExpense}",
+                        text = strings.addExpense,
                         onClick = { showExpense = true },
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -200,10 +204,10 @@ fun ReportsScreen(vm: AppViewModel, state: AppState, strings: Strings) {
                 SectionTitle(strings.expenseHistory, Modifier.padding(horizontal = 20.dp))
                 Spacer(Modifier.height(4.dp))
                 if (state.expenses.isEmpty()) {
-                    EmptyState("💸", strings.noDataYet)
+                    EmptyState(strings.noDataYet, art = painterResource(R.drawable.ic_empty_chart))
                 } else {
                     state.expenses.forEach { expense ->
-                        ExpenseRow(expense, strings) { vm.deleteExpense(expense.id) }
+                        ExpenseRow(expense, strings) { deleteExpenseFor = expense }
                     }
                 }
             }
@@ -213,7 +217,7 @@ fun ReportsScreen(vm: AppViewModel, state: AppState, strings: Strings) {
                 SectionTitle(strings.closingHistory, Modifier.padding(horizontal = 20.dp))
                 Spacer(Modifier.height(4.dp))
                 if (state.cashClosings.isEmpty()) {
-                    EmptyState("💰", strings.noDataYet)
+                    EmptyState(strings.noDataYet, art = painterResource(R.drawable.ic_empty_ledger))
                 } else {
                     state.cashClosings.forEach { closing -> ClosingRow(closing, strings) }
                 }
@@ -242,6 +246,18 @@ fun ReportsScreen(vm: AppViewModel, state: AppState, strings: Strings) {
             onDismiss = { showClosing = false },
         )
     }
+    deleteExpenseFor?.let { expense ->
+        ConfirmDialog(
+            text = strings.deleteExpenseConfirm.fill("amount" to expense.amount.peso()),
+            confirmLabel = strings.delete,
+            cancelLabel = strings.cancel,
+            onConfirm = {
+                vm.deleteExpense(expense.id)
+                deleteExpenseFor = null
+            },
+            onDismiss = { deleteExpenseFor = null },
+        )
+    }
     voidFor?.let { sale ->
         ConfirmDialog(
             text = strings.voidConfirm.fill("id" to sale.id, "amount" to sale.total.peso()),
@@ -263,14 +279,13 @@ private fun DailyBarChart(days: List<DayTotal>, strings: Strings, modifier: Modi
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
     ) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(strings.dailySales, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    LegendDot("🟩", strings.sales)
-                    LegendDot("🟧", strings.expenses)
+                    LegendDot(MaterialTheme.colorScheme.primary, strings.sales)
+                    LegendDot(MangoYellow, strings.expenses)
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -303,7 +318,7 @@ private fun DailyBarChart(days: List<DayTotal>, strings: Strings, modifier: Modi
                                     .weight(1f)
                                     .fillMaxHeight(salesAnim)
                                     .background(
-                                        if (day.total > 0) SariGreen else MaterialTheme.colorScheme.surfaceVariant,
+                                        if (day.total > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
                                         RoundedCornerShape(topStart = 5.dp, topEnd = 2.dp),
                                     ),
                             )
@@ -342,9 +357,9 @@ private fun DailyBarChart(days: List<DayTotal>, strings: Strings, modifier: Modi
 }
 
 @Composable
-private fun LegendDot(emoji: String, label: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(emoji, fontSize = 10.sp)
+private fun LegendDot(color: Color, label: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Box(Modifier.size(9.dp).background(color, CircleShape))
         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -356,7 +371,6 @@ private fun TopProductsCard(items: List<TopProduct>, strings: Strings, modifier:
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(strings.topProducts, style = MaterialTheme.typography.titleMedium)
@@ -395,7 +409,7 @@ private fun TopProductsCard(items: List<TopProduct>, strings: Strings, modifier:
                                 Modifier
                                     .fillMaxWidth(anim)
                                     .fillMaxHeight()
-                                    .background(SariGreen, RoundedCornerShape(50)),
+                                    .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(50)),
                             )
                         }
                     }
@@ -414,7 +428,6 @@ private fun SaleHistoryRow(sale: Sale, strings: Strings, onVoid: () -> Unit) {
             .padding(horizontal = 20.dp, vertical = 4.dp),
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
     ) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -440,7 +453,7 @@ private fun SaleHistoryRow(sale: Sale, strings: Strings, onVoid: () -> Unit) {
                     color = if (sale.voided) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
                 )
                 Text(
-                    "📈 ${sale.profit.peso()}",
+                    "${strings.profit} ${sale.profit.peso()}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -480,7 +493,8 @@ private fun ExpenseDialog(
                             FilterChip(
                                 selected = category == cat,
                                 onClick = { category = cat },
-                                label = { Text("${expenseIcon(cat)} $cat") },
+                                label = { Text(strings.categoryLabel(cat)) },
+                                leadingIcon = { ChipIcon(expenseIcon(cat)) },
                             )
                         }
                     }
@@ -512,12 +526,11 @@ private fun ExpenseRow(expense: Expense, strings: Strings, onDelete: () -> Unit)
             .padding(horizontal = 20.dp, vertical = 4.dp),
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
     ) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(expenseIcon(expense.category), fontSize = 20.sp)
+            IconTile(expenseIcon(expense.category), StockOutContainer, StockOut)
             Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-                Text(expense.category, style = MaterialTheme.typography.titleMedium)
+                Text(strings.categoryLabel(expense.category), style = MaterialTheme.typography.titleMedium)
                 Text(
                     listOfNotNull(expense.note.ifBlank { null }, formatDate(expense.createdAt)).joinToString(" · "),
                     style = MaterialTheme.typography.labelSmall,
@@ -529,12 +542,20 @@ private fun ExpenseRow(expense: Expense, strings: Strings, onDelete: () -> Unit)
                 style = MaterialTheme.typography.titleMedium,
                 color = StockOut,
             )
-            TextButton(onClick = onDelete, contentPadding = PaddingValues(start = 4.dp)) {
-                Text("🗑", fontSize = 14.sp)
+            IconButton(onClick = onDelete) {
+                AppIcon(
+                    R.drawable.ic_delete,
+                    size = 20.dp,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    description = strings.delete,
+                )
             }
         }
     }
 }
+
+private fun cashPeriodLabel(state: AppState, strings: Strings): String =
+    state.expectedCashSince?.let { strings.sinceLabel.fill("label" to formatDateTime(it)) } ?: strings.allTime
 
 @Composable
 private fun CashClosingCard(state: AppState, strings: Strings, onOpen: () -> Unit) {
@@ -543,14 +564,14 @@ private fun CashClosingCard(state: AppState, strings: Strings, onOpen: () -> Uni
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
             .background(
-                Brush.linearGradient(listOf(SariGreen, SariGreenDark)),
+                Brush.linearGradient(listOf(PandanBright, PandanDeep)),
                 RoundedCornerShape(22.dp),
             )
             .padding(18.dp),
     ) {
         Column {
             Text(
-                strings.sinceLabel.fill("label" to state.expectedCashSince),
+                cashPeriodLabel(state, strings),
                 style = MaterialTheme.typography.labelSmall,
                 color = Color.White.copy(alpha = 0.8f),
             )
@@ -561,16 +582,11 @@ private fun CashClosingCard(state: AppState, strings: Strings, onOpen: () -> Uni
                 color = Color.White,
             )
             Spacer(Modifier.height(10.dp))
-            Surface(color = Color.White, shape = RoundedCornerShape(12.dp)) {
-                Text(
-                    "💰 ${strings.cashClosing}",
-                    modifier = Modifier
-                        .pressable(onClick = onOpen)
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = SariGreenDark,
-                )
-            }
+            Button(
+                onClick = onOpen,
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = PandanDeep),
+            ) { IconLabel(R.drawable.ic_point_of_sale, strings.cashClosing) }
         }
     }
 }
@@ -599,7 +615,7 @@ private fun CashClosingDialog(
             Text(strings.cashClosing, style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(4.dp))
             Text(
-                strings.sinceLabel.fill("label" to state.expectedCashSince),
+                cashPeriodLabel(state, strings),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -626,8 +642,7 @@ private fun CashClosingDialog(
                     label,
                     style = MaterialTheme.typography.titleMedium,
                     color = when {
-                        kotlin.math.abs(variance) < 0.01 -> SariGreen
-                        variance > 0 -> SariGreen
+                        variance > -0.01 -> StockOk
                         else -> StockOut
                     },
                 )
@@ -658,7 +673,6 @@ private fun ClosingRow(closing: CashClosing, strings: Strings) {
             .padding(horizontal = 20.dp, vertical = 4.dp),
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
     ) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -685,7 +699,7 @@ private fun ClosingRow(closing: CashClosing, strings: Strings) {
                     label,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                     style = MaterialTheme.typography.labelMedium,
-                    color = if (closing.variance >= 0) SariGreen else StockOut,
+                    color = if (closing.variance >= 0) StockOk else StockOut,
                 )
             }
         }

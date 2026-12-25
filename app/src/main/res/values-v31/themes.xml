@@ -2,8 +2,8 @@
 <resources>
 
     <!-- Android 12+ branded splash screen -->
-    <style name="Theme.SariTech.Splash" parent="Theme.MyApplication">
-        <item name="android:windowSplashScreenBackground">@color/warm_cream</item>
+    <style name="Theme.TindaKo.Splash" parent="Theme.TindaKo">
+        <item name="android:windowSplashScreenBackground">@color/splash_background</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
         <item name="android:windowSplashScreenAnimationDuration">400</item>
     </style>

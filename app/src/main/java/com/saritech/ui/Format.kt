@@ -6,11 +6,11 @@ import java.util.Date
 import java.util.Locale
 
 /** ₱12.50 - always two decimals, for exact amounts like balances. */
-fun Double.peso(): String = "₱" + DecimalFormat("#,##0.00").format(this)
+fun Double.peso(): String = DecimalFormat("₱#,##0.00;−₱#,##0.00").format(this)
 
 /** ₱12 or ₱12.50 - skips ".00" for friendlier shelf labels. */
 fun Double.pesoShort(): String =
-    "₱" + if (this % 1.0 == 0.0) DecimalFormat("#,##0").format(this) else DecimalFormat("#,##0.00").format(this)
+    if (this % 1.0 == 0.0) DecimalFormat("₱#,##0;−₱#,##0").format(this) else peso()
 
 fun formatDate(millis: Long): String =
     SimpleDateFormat("MMM d, yyyy", Locale.getDefault()).format(Date(millis))

@@ -3,8 +3,8 @@ package com.saritech.ui.screens
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,10 +15,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -36,24 +38,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.saritech.R
 import com.saritech.data.CustomerWithBalance
 import com.saritech.ui.AppState
 import com.saritech.ui.AppViewModel
 import com.saritech.ui.Strings
 import com.saritech.ui.components.AppHeader
+import com.saritech.ui.components.AppIcon
 import com.saritech.ui.components.EmptyState
-import com.saritech.ui.components.PrimaryButton
+import com.saritech.ui.components.IconLabel
+import com.saritech.ui.components.SearchField
 import com.saritech.ui.components.pressable
 import com.saritech.ui.fill
 import com.saritech.ui.peso
-import com.saritech.ui.theme.MangoYellow
-import com.saritech.ui.theme.MangoYellowLight
-import com.saritech.ui.theme.SariGreen
-import com.saritech.ui.theme.SariGreenDark
+import com.saritech.ui.theme.Terracotta
+import com.saritech.ui.theme.TerracottaDeep
 import androidx.core.net.toUri
 
 @Composable
@@ -76,51 +79,35 @@ fun UtangScreen(
 
     Column(Modifier.fillMaxSize()) {
         AppHeader(
-            strings.navUtang,
+            strings.utangTitle,
             subtitle = strings.customersWithUtang.fill("n" to state.customersWithUtang),
         )
 
-        Surface(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-            shape = RoundedCornerShape(22.dp),
-            color = Color.Unspecified,
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .background(Brush.linearGradient(listOf(Terracotta, TerracottaDeep)), RoundedCornerShape(22.dp))
+                .padding(18.dp),
         ) {
-            androidx.compose.foundation.layout.Box(
-                Modifier
-                    .fillMaxWidth()
-                    .background(
-                        Brush.linearGradient(listOf(MangoYellow, Color(0xFFE65100))),
-                        RoundedCornerShape(22.dp),
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        strings.totalOutstanding,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Color.White,
                     )
-                    .padding(18.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            strings.totalOutstanding,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = Color.White.copy(alpha = 0.9f),
-                        )
-                        Text(
-                            state.totalUtang.peso(),
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = Color.White,
-                        )
-                    }
-                    Text("📒", fontSize = 34.sp)
+                    Text(
+                        state.totalUtang.peso(),
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = Color.White,
+                    )
                 }
+                AppIcon(R.drawable.ic_menu_book, size = 40.dp, tint = Color.White.copy(alpha = 0.7f))
             }
         }
 
-        OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
-            modifier = Modifier.fillMaxWidth().padding(20.dp),
-            placeholder = { Text(strings.search) },
-            leadingIcon = { Text("🔍") },
-            singleLine = true,
-            shape = RoundedCornerShape(16.dp),
-        )
+        SearchField(query, { query = it }, strings.search, Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
 
         LazyColumn(
             modifier = Modifier.weight(1f),
@@ -129,28 +116,33 @@ fun UtangScreen(
         ) {
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(
+                    Button(
                         onClick = { showAdd = true },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(14.dp),
-                    ) { Text("＋ ${strings.addCustomer}") }
+                    ) { IconLabel(R.drawable.ic_person_add, strings.addCustomer) }
                     if (debtorsWithPhone.isNotEmpty()) {
                         OutlinedButton(
                             onClick = {
                                 openBatchSms(
                                     context,
                                     debtorsWithPhone.map { it.customer.phone },
-                                    strings.smsAll(state.settings.storeName, state.totalUtang.peso()),
+                                    strings.smsAll(state.settings.storeName),
                                 )
                             },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(14.dp),
-                        ) { Text("💬 ${strings.smsAll}") }
+                        ) { IconLabel(R.drawable.ic_sms, strings.smsAll) }
                     }
                 }
             }
             if (filtered.isEmpty()) {
-                item { EmptyState("📒", strings.noCustomersYet) }
+                item {
+                    EmptyState(
+                        if (state.customers.isEmpty()) strings.noCustomersYet else strings.nothingFound,
+                        art = painterResource(R.drawable.ic_empty_ledger),
+                    )
+                }
             }
             items(filtered, key = { it.customer.id }) { data ->
                 CustomerRow(data, strings) { onOpenCustomer(data.customer.id) }
@@ -177,16 +169,16 @@ private fun CustomerRow(data: CustomerWithBalance, strings: Strings, onClick: ()
         modifier = Modifier.fillMaxWidth().pressable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
     ) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
-                Text(
-                    data.customer.name.take(1).uppercase(),
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                )
+                Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) {
+                    Text(
+                        data.customer.name.take(1).uppercase(),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                }
             }
             Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
                 Text(
