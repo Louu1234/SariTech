@@ -1,0 +1,31 @@
+# Gradle / Android build outputs
+.gradle/
+gradle/gradle-daemon-jvm.properties
+build/
+app/build/
+local.properties
+*.apk
+*.aab
+*.dex
+*.class
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.DS_Store
+
+# Android / Kotlin
+captures/
+.externalNativeBuild/
+.cxx/
+*.hprof
+*.log
+
+# Keystores & secrets
+*.jks
+*.keystore
+*.pem
+google-services.json

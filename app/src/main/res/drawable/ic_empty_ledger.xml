@@ -1,0 +1,19 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="120dp"
+    android:viewportWidth="120"
+    android:viewportHeight="120">
+
+    <!-- coin -->
+    <path android:fillColor="#F9A825" android:pathData="M88,26 a16,16 0,1 1,-0.01 0 z" />
+    <path android:fillColor="#FFE082" android:pathData="M88,31 a11,11 0,1 1,-0.01 0 z" />
+    <path android:fillColor="#B26A00" android:pathData="M85,35 h6 v2 h-6 z M85,43 h6 v2 h-6 z M84,34 h2 v12 h-2 z M90,34 h2 v12 h-2 z" />
+
+    <!-- notebook cover -->
+    <path android:fillColor="#2E7D32" android:pathData="M24,30 h62 a4,4 0,0 1,4 4 v64 h-66 z" />
+    <path android:fillColor="#1B5E20" android:pathData="M24,30 h10 v68 h-10 z" />
+    <!-- rings -->
+    <path android:fillColor="#B0BEC5" android:pathData="M30,26 h4 v10 h-4 z M30,46 h4 v10 h-4 z M30,66 h4 v10 h-4 z M30,86 h4 v10 h-4 z" />
+    <!-- lines -->
+    <path android:fillColor="#A5D6A7" android:pathData="M42,46 h36 v3 h-36 z M42,58 h36 v3 h-36 z M42,70 h26 v3 h-26 z M42,82 h32 v3 h-32 z" />
+</vector>
